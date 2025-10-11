@@ -1,0 +1,181 @@
+# SPDX-FileCopyrightText: 2023 - 2024 Nikita Chernyi
+# SPDX-FileCopyrightText: 2023 - 2025 Slavi Pantaleev
+# SPDX-FileCopyrightText: 2024 Julian-Samuel Gebühr
+# SPDX-FileCopyrightText: 2024 Sergio Durigan Junior
+# SPDX-FileCopyrightText: 2025 MASH project contributors
+# SPDX-FileCopyrightText: 2025 Suguru Hirahara
+# SPDX-FileCopyrightText: 2025 Oliver Lorenz
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+---
+# Project source code URL: <ROLE_GITHUB_URL>https://github.com/<ROLE_REPO>
+
+<ROLE_IDENTIFIER>_enabled: true
+
+<ROLE_IDENTIFIER>_identifier: <ROLE_SLUG>
+<ROLE_IDENTIFIER>_base_path: "/{{ <ROLE_IDENTIFIER>_identifier }}"
+
+# renovate: datasource=docker depName=ghcr.io/<ROLE_REPO>
+<ROLE_IDENTIFIER>_version: 0.25.0
+
+<ROLE_IDENTIFIER>_uid: ""
+<ROLE_IDENTIFIER>_gid: ""
+
+<ROLE_IDENTIFIER>_scheme: https
+
+# The hostname at which <ROLE_FRIENDLY_NAME> is served.
+<ROLE_IDENTIFIER>_hostname: ""
+
+# The path at which <ROLE_FRIENDLY_NAME> is exposed.
+# This value must either be `/` or not end with a slash (e.g. `/<ROLE_SLUG>`).
+#
+# Hosting <ROLE_FRIENDLY_NAME> under a subpath does not seem to be possible due to <ROLE_FRIENDLY_NAME>'s
+# technical limitations.
+<ROLE_IDENTIFIER>_path_prefix: /
+
+<ROLE_IDENTIFIER>_container_image: "{{ <ROLE_IDENTIFIER>_container_image_registry_prefix }}<ROLE_REPO>:{{ <ROLE_IDENTIFIER>_container_image_tag }}"
+<ROLE_IDENTIFIER>_container_image_tag: "{{ <ROLE_IDENTIFIER>_version }}"
+<ROLE_IDENTIFIER>_container_image_registry_prefix: "{{ <ROLE_IDENTIFIER>_container_image_registry_prefix_upstream }}"
+<ROLE_IDENTIFIER>_container_image_registry_prefix_upstream: "{{ <ROLE_IDENTIFIER>_container_image_registry_prefix_upstream_default }}"
+<ROLE_IDENTIFIER>_container_image_registry_prefix_upstream_default: ghcr.io/
+<ROLE_IDENTIFIER>_container_image_force_pull: "{{ <ROLE_IDENTIFIER>_container_image.endswith(':latest') }}"
+
+<ROLE_IDENTIFIER>_container_image_self_build: false
+<ROLE_IDENTIFIER>_container_image_self_build_name: "<ROLE_REPO>:{{ <ROLE_IDENTIFIER>_container_image_self_build_repo_version }}"
+<ROLE_IDENTIFIER>_container_image_self_build_repo: "https://github.com/<ROLE_REPO>.git"
+<ROLE_IDENTIFIER>_container_image_self_build_repo_version: "{{ 'v' + <ROLE_IDENTIFIER>_version if <ROLE_IDENTIFIER>_version != 'latest' else 'main' }}"
+<ROLE_IDENTIFIER>_container_image_self_build_src_files_path: "{{ <ROLE_IDENTIFIER>_base_path }}/docker-src"
+
+# Controls whether the container exposes its HTTP port (tcp/3000 in the container).
+#
+# Takes an "<ip>:<port>" or "<port>" value (e.g. "127.0.0.1:3000"), or empty string to not expose.
+<ROLE_IDENTIFIER>_container_http_host_bind_port: ""
+
+# The base container network. It will be auto-created by this role if it doesn't exist already.
+<ROLE_IDENTIFIER>_container_network: "{{ <ROLE_IDENTIFIER>_identifier }}"
+
+# The port number in the container
+<ROLE_IDENTIFIER>_container_http_port: 3000
+
+# A list of additional container networks that the container would be connected to.
+# The role does not create these networks, so make sure they already exist.
+# Use this to expose this container to another reverse proxy, which runs in a different container network.
+<ROLE_IDENTIFIER>_container_additional_networks: "{{ <ROLE_IDENTIFIER>_container_additional_networks_auto + <ROLE_IDENTIFIER>_container_additional_networks_custom }}"
+<ROLE_IDENTIFIER>_container_additional_networks_auto: []
+<ROLE_IDENTIFIER>_container_additional_networks_custom: []
+
+# A list of additional "volumes" to mount in the container.
+# This list gets populated dynamically at runtime. You can provide a different default value,
+# if you wish to mount your own files into the container.
+# Contains definition objects like this: `{"type": "bind", "src": "/outside", "dst": "/inside", "options": "readonly"}.
+# See the `--mount` documentation for the `docker run` command.
+<ROLE_IDENTIFIER>_container_additional_volumes: "{{ <ROLE_IDENTIFIER>_container_additional_volumes_auto + <ROLE_IDENTIFIER>_container_additional_volumes_custom }}"
+<ROLE_IDENTIFIER>_container_additional_volumes_auto: []
+<ROLE_IDENTIFIER>_container_additional_volumes_custom: []
+
+# <ROLE_IDENTIFIER>_container_labels_traefik_enabled controls whether labels to assist a Traefik reverse-proxy will be attached to the container.
+# See `../templates/labels.j2` for details.
+#
+# To inject your own other container labels, see `<ROLE_IDENTIFIER>_container_labels_additional_labels`.
+<ROLE_IDENTIFIER>_container_labels_traefik_enabled: false
+<ROLE_IDENTIFIER>_container_labels_traefik_docker_network: "{{ <ROLE_IDENTIFIER>_container_network }}"
+<ROLE_IDENTIFIER>_container_labels_traefik_hostname: "{{ <ROLE_IDENTIFIER>_hostname }}"
+# The path prefix must either be `/` or not end with a slash (e.g. `/<ROLE_IDENTIFIER>`).
+<ROLE_IDENTIFIER>_container_labels_traefik_path_prefix: "{{ <ROLE_IDENTIFIER>_path_prefix }}"
+<ROLE_IDENTIFIER>_container_labels_traefik_rule: "Host(`{{ <ROLE_IDENTIFIER>_container_labels_traefik_hostname }}`){% if <ROLE_IDENTIFIER>_container_labels_traefik_path_prefix != '/' %} && PathPrefix(`{{ <ROLE_IDENTIFIER>_container_labels_traefik_path_prefix }}`){% endif %}"
+<ROLE_IDENTIFIER>_container_labels_traefik_priority: 0
+<ROLE_IDENTIFIER>_container_labels_traefik_entrypoints: web-secure
+<ROLE_IDENTIFIER>_container_labels_traefik_tls: "{{ <ROLE_IDENTIFIER>_container_labels_traefik_entrypoints != 'web' }}"
+<ROLE_IDENTIFIER>_container_labels_traefik_tls_certResolver: default  # noqa var-naming
+
+# Controls which additional headers to attach to all HTTP requests.
+# To add your own custom request headers, use `<ROLE_IDENTIFIER>_container_labels_traefik_additional_request_headers_custom`
+<ROLE_IDENTIFIER>_container_labels_traefik_additional_request_headers: "{{ <ROLE_IDENTIFIER>_container_labels_traefik_additional_request_headers_auto | combine(<ROLE_IDENTIFIER>_container_labels_traefik_additional_request_headers_custom) }}"
+<ROLE_IDENTIFIER>_container_labels_traefik_additional_request_headers_auto: {}
+<ROLE_IDENTIFIER>_container_labels_traefik_additional_request_headers_custom: {}
+
+# Controls which additional headers to attach to all HTTP responses.
+# To add your own custom response headers, use `<ROLE_IDENTIFIER>_container_labels_traefik_additional_response_headers_custom`
+<ROLE_IDENTIFIER>_container_labels_traefik_additional_response_headers: "{{ <ROLE_IDENTIFIER>_container_labels_traefik_additional_response_headers_auto | combine(<ROLE_IDENTIFIER>_container_labels_traefik_additional_response_headers_custom) }}"
+<ROLE_IDENTIFIER>_container_labels_traefik_additional_response_headers_auto: |
+  {{
+    {}
+    | combine ({'X-XSS-Protection': <ROLE_IDENTIFIER>_http_header_xss_protection} if <ROLE_IDENTIFIER>_http_header_xss_protection else {})
+    | combine ({'X-Content-Type-Options': <ROLE_IDENTIFIER>_http_header_content_type_options} if <ROLE_IDENTIFIER>_http_header_content_type_options else {})
+    | combine ({'Content-Security-Policy': <ROLE_IDENTIFIER>_http_header_content_security_policy} if <ROLE_IDENTIFIER>_http_header_content_security_policy else {})
+    | combine ({'Permissions-Policy': <ROLE_IDENTIFIER>_http_header_permissions_policy} if <ROLE_IDENTIFIER>_http_header_permissions_policy else {})
+    | combine ({'Strict-Transport-Security': <ROLE_IDENTIFIER>_http_header_strict_transport_security} if <ROLE_IDENTIFIER>_http_header_strict_transport_security and <ROLE_IDENTIFIER>_container_labels_traefik_tls else {})
+  }}
+<ROLE_IDENTIFIER>_container_labels_traefik_additional_response_headers_custom: {}
+
+# <ROLE_IDENTIFIER>_container_labels_additional_labels contains a multiline string with additional labels to add to the container label file.
+# See `../templates/labels.j2` for details.
+#
+# Example:
+# <ROLE_IDENTIFIER>_container_labels_additional_labels: |
+#   my.label=1
+#   another.label="here"
+<ROLE_IDENTIFIER>_container_labels_additional_labels: ""
+
+# A list of extra arguments to pass to the container (`docker run` command)
+<ROLE_IDENTIFIER>_container_extra_arguments: []
+
+# Specifies the value of the `X-XSS-Protection` header
+# Stops pages from loading when they detect reflected cross-site scripting (XSS) attacks.
+#
+# Learn more about it is here:
+# - https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-XSS-Protection
+# - https://portswigger.net/web-security/cross-site-scripting/reflected
+<ROLE_IDENTIFIER>_http_header_xss_protection: "1; mode=block"
+
+# Specifies the value of the `X-Content-Type-Options` header.
+# See: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-Content-Type-Options
+<ROLE_IDENTIFIER>_http_header_content_type_options: nosniff
+
+# Specifies the value of the `Content-Security-Policy` header.
+# See: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Content-Security-Policy
+<ROLE_IDENTIFIER>_http_header_content_security_policy: frame-ancestors 'self'
+
+# Specifies the value of the `Permissions-Policy` header.
+# See: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Permissions-Policy
+<ROLE_IDENTIFIER>_http_header_permissions_policy: "{{ 'interest-cohort=()' if <ROLE_IDENTIFIER>_floc_optout_enabled else '' }}"
+
+# Specifies the value of the `Strict-Transport-Security` header.
+# See: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Strict-Transport-Security
+<ROLE_IDENTIFIER>_http_header_strict_transport_security: "max-age=31536000; includeSubDomains{{ '; preload' if <ROLE_IDENTIFIER>_hsts_preload_enabled else '' }}"
+
+# Controls whether to send a "Permissions-Policy interest-cohort=();" header along with all responses
+#
+# Learn more about what it is here:
+# - https://www.eff.org/deeplinks/2021/03/googles-floc-terrible-idea
+# - https://paramdeo.com/blog/opting-your-website-out-of-googles-floc-network
+# - https://amifloced.org/
+#
+# Of course, a better solution is to just stop using browsers (like Chrome), which participate in such tracking practices.
+# See: `<ROLE_IDENTIFIER>_http_header_permissions_policy`
+<ROLE_IDENTIFIER>_floc_optout_enabled: true
+
+# Controls if HSTS preloading is enabled
+#
+# In its strongest and recommended form, the [HSTS policy](https://www.chromium.org/hsts) includes all subdomains, and
+# indicates a willingness to be "preloaded" into browsers:
+# `Strict-Transport-Security: max-age=31536000; includeSubDomains; preload`
+# For more information visit:
+# - https://en.wikipedia.org/wiki/HTTP_Strict_Transport_Security
+# - https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Strict-Transport-Security
+# - https://hstspreload.org/#opt-in
+# See: `<ROLE_IDENTIFIER>_http_header_strict_transport_security`
+<ROLE_IDENTIFIER>_hsts_preload_enabled: false
+
+# List of systemd services that the <ROLE_FRIENDLY_NAME> systemd service depends on
+<ROLE_IDENTIFIER>_systemd_required_services_list: "{{ <ROLE_IDENTIFIER>_systemd_required_services_list_default + <ROLE_IDENTIFIER>_systemd_required_services_list_auto + <ROLE_IDENTIFIER>_systemd_required_services_list_custom }}"
+<ROLE_IDENTIFIER>_systemd_required_services_list_default: "{{ [devture_systemd_docker_base_docker_service_name] if devture_systemd_docker_base_docker_service_name else [] }}"
+<ROLE_IDENTIFIER>_systemd_required_services_list_auto: []
+<ROLE_IDENTIFIER>_systemd_required_services_list_custom: []
+
+# List of systemd services that the <ROLE_FRIENDLY_NAME> systemd service wants
+<ROLE_IDENTIFIER>_systemd_wanted_services_list: "{{ <ROLE_IDENTIFIER>_systemd_wanted_services_list_default + <ROLE_IDENTIFIER>_systemd_wanted_services_list_auto + <ROLE_IDENTIFIER>_systemd_wanted_services_list_custom }}"
+<ROLE_IDENTIFIER>_systemd_wanted_services_list_default: []
+<ROLE_IDENTIFIER>_systemd_wanted_services_list_auto: []
+<ROLE_IDENTIFIER>_systemd_wanted_services_list_custom: []

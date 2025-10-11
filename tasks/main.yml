@@ -1,0 +1,28 @@
+# SPDX-FileCopyrightText: 2023 Slavi Pantaleev
+# SPDX-FileCopyrightText: 2025 Suguru Hirahara
+# SPDX-FileCopyrightText: 2025 Oliver Lorenz
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+---
+- name: Perform <ROLE_FRIENDLY_NAME> installation tasks
+  when: <ROLE_IDENTIFIER>_enabled | bool
+  tags:
+    - setup-all
+    - setup-<ROLE_SLUG>
+    - install-all
+    - install-<ROLE_SLUG>
+  block:
+    - name: Validate <ROLE_FRIENDLY_NAME> configuration
+      ansible.builtin.include_tasks: "{{ role_path }}/tasks/validate_config.yml"
+    - name: Install <ROLE_FRIENDLY_NAME>
+      ansible.builtin.include_tasks: "{{ role_path }}/tasks/install.yml"
+
+- name: Perform <ROLE_FRIENDLY_NAME> uninstallation tasks
+  when: not <ROLE_IDENTIFIER>_enabled | bool
+  tags:
+    - setup-all
+    - setup-<ROLE_SLUG>
+  block:
+    - name: Uninstall <ROLE_FRIENDLY_NAME>
+      ansible.builtin.include_tasks: "{{ role_path }}/tasks/uninstall.yml"

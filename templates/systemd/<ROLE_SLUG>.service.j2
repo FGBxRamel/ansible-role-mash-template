@@ -1,0 +1,61 @@
+{#
+SPDX-FileCopyrightText: 2023 Slavi Pantaleev
+SPDX-FileCopyrightText: 2024 Nikita Chernyi
+SPDX-FileCopyrightText: 2025 Suguru Hirahara
+SPDX-FileCopyrightText: 2025 Oliver Lorenz
+
+SPDX-License-Identifier: AGPL-3.0-or-later
+#}
+
+[Unit]
+Description=<ROLE_FRIENDLY_NAME> ({{ <ROLE_IDENTIFIER>_identifier }})
+{% for service in <ROLE_IDENTIFIER>_systemd_required_services_list %}
+Requires={{ service }}
+After={{ service }}
+{% endfor %}
+{% for service in <ROLE_IDENTIFIER>_systemd_wanted_services_list %}
+Wants={{ service }}
+{% endfor %}
+DefaultDependencies=no
+
+[Service]
+Type=simple
+Environment="HOME={{ devture_systemd_docker_base_systemd_unit_home_path }}"
+ExecStartPre=-{{ devture_systemd_docker_base_host_command_sh }} -c '{{ devture_systemd_docker_base_host_command_docker }} stop -t {{ devture_systemd_docker_base_container_stop_grace_time_seconds }} {{ <ROLE_IDENTIFIER>_identifier }} 2>/dev/null || true'
+ExecStartPre=-{{ devture_systemd_docker_base_host_command_sh }} -c '{{ devture_systemd_docker_base_host_command_docker }} rm {{ <ROLE_IDENTIFIER>_identifier }} 2>/dev/null || true'
+
+ExecStartPre={{ devture_systemd_docker_base_host_command_docker }} create \
+      --rm \
+      --name={{ <ROLE_IDENTIFIER>_identifier }} \
+      --log-driver=none \
+      --user={{ <ROLE_IDENTIFIER>_uid }}:{{ <ROLE_IDENTIFIER>_gid }} \
+      --cap-drop=ALL \
+      --network={{ <ROLE_IDENTIFIER>_container_network }} \
+      {% if <ROLE_IDENTIFIER>_container_http_host_bind_port %}
+      -p {{ <ROLE_IDENTIFIER>_container_http_host_bind_port }}:{{ <ROLE_IDENTIFIER>_container_http_port }} \
+      {% endif %}
+      --env-file={{ <ROLE_IDENTIFIER>_base_path }}/env \
+      --label-file={{ <ROLE_IDENTIFIER>_base_path }}/labels \
+      {% for volume in <ROLE_IDENTIFIER>_container_additional_volumes %}
+      --mount type={{ volume.type | default('bind' if '/' in volume.src else 'volume') }},src={{ volume.src }},dst={{ volume.dst }}{{ (',' + volume.options) if volume.options else '' }} \
+      {% endfor %}
+      {% for arg in <ROLE_IDENTIFIER>_container_extra_arguments %}
+      {{ arg }} \
+      {% endfor %}
+      {{ <ROLE_IDENTIFIER>_container_image_self_build_name if <ROLE_IDENTIFIER>_container_image_self_build else <ROLE_IDENTIFIER>_container_image }}
+
+{% for network in <ROLE_IDENTIFIER>_container_additional_networks %}
+ExecStartPre={{ devture_systemd_docker_base_host_command_docker }} network connect {{ network }} {{ <ROLE_IDENTIFIER>_identifier }}
+{% endfor %}
+
+ExecStart={{ devture_systemd_docker_base_host_command_docker }} start --attach {{ <ROLE_IDENTIFIER>_identifier }}
+
+ExecStop=-{{ devture_systemd_docker_base_host_command_sh }} -c '{{ devture_systemd_docker_base_host_command_docker }} stop -t {{ devture_systemd_docker_base_container_stop_grace_time_seconds }} {{ <ROLE_IDENTIFIER>_identifier }} 2>/dev/null || true'
+ExecStop=-{{ devture_systemd_docker_base_host_command_sh }} -c '{{ devture_systemd_docker_base_host_command_docker }} rm {{ <ROLE_IDENTIFIER>_identifier }} 2>/dev/null || true'
+
+Restart=always
+RestartSec=30
+SyslogIdentifier={{ <ROLE_IDENTIFIER>_identifier }}
+
+[Install]
+WantedBy=multi-user.target
