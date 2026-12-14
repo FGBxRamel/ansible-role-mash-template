@@ -121,6 +121,18 @@
 # A list of extra arguments to pass to the container (`docker run` command)
 <ROLE_IDENTIFIER>_container_extra_arguments: []
 
+# Hardening flags for the container (`docker create`). Override the whole list per host if
+# the service needs more. Keep the container as unprivileged as the service allows:
+# - never `--privileged`, `--network=host` or `--pid=host`
+# - add capabilities back one by one (`--cap-add=...`), each with a comment saying what for
+# - ports below 1024 as a non-root user: `--sysctl=net.ipv4.ip_unprivileged_port_start=0`
+#   instead of `--cap-add=NET_BIND_SERVICE`
+# - where the service allows it: `--read-only`, plus `--tmpfs=<path>` for what it writes
+<ROLE_IDENTIFIER>_container_security_arguments:
+  - "--user={{ <ROLE_IDENTIFIER>_uid }}:{{ <ROLE_IDENTIFIER>_gid }}"
+  - --security-opt=no-new-privileges
+  - --cap-drop=ALL
+
 # Specifies the value of the `X-XSS-Protection` header
 # Stops pages from loading when they detect reflected cross-site scripting (XSS) attacks.
 #

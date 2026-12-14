@@ -28,8 +28,9 @@ ExecStartPre={{ devture_systemd_docker_base_host_command_docker }} create \
       --rm \
       --name={{ <ROLE_IDENTIFIER>_identifier }} \
       --log-driver=none \
-      --user={{ <ROLE_IDENTIFIER>_uid }}:{{ <ROLE_IDENTIFIER>_gid }} \
-      --cap-drop=ALL \
+      {% for arg in <ROLE_IDENTIFIER>_container_security_arguments %}
+      {{ arg }} \
+      {% endfor %}
       --network={{ <ROLE_IDENTIFIER>_container_network }} \
       {% if <ROLE_IDENTIFIER>_container_http_host_bind_port %}
       -p {{ <ROLE_IDENTIFIER>_container_http_host_bind_port }}:{{ <ROLE_IDENTIFIER>_container_http_port }} \
